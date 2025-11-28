@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Đăng nhập Hệ thống</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #eee; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .login-box { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); width: 350px; text-align: center; }
+        h2 { margin-top: 0; color: #333; }
+        input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 12px; background: #4361ee; color: white; border: none; cursor: pointer; border-radius: 6px; font-weight: bold; font-size: 16px; margin-top: 10px;}
+        button:hover { background: #3a56d4; }
+        .error { color: red; margin-top: 15px; font-size: 14px; display: none; background: #ffebeb; padding: 10px; border-radius: 4px; text-align: left;}
+        .link { margin-top: 20px; font-size: 14px; color: #666; }
+        .link a { color: #4361ee; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+    <div class="login-box">
+        <h2>Đăng Nhập Kho</h2>
+        <p style="color: #666; font-size: 14px; margin-bottom: 20px;">Nhập thông tin để truy cập hệ thống</p>
+        
+        <input type="text" id="email" placeholder="Email (admin@gmail.com)">
+        <input type="password" id="password" placeholder="Mật khẩu">
+        <button onclick="handleLogin()">Đăng nhập</button>
+        
+        <div id="errorMsg" class="error"></div>
+        
+        <div class="link">
+            Chưa có tài khoản? <a href="register.html">Đăng ký ngay</a>
+        </div>
+    </div>
+
+    <script>
+        // Xóa sạch dữ liệu cũ mỗi khi vào trang đăng nhập
+        sessionStorage.clear();
+
+        const API_LOGIN = "http://localhost:5000/api/auth/login";
+
+        async function handleLogin() {
+            const email = document.getElementById("email").value; 
+            const password = document.getElementById("password").value;
+            const errorDiv = document.getElementById("errorMsg");
+
+            // Reset lỗi
+            errorDiv.style.display = "none";
+
+            if (!email || !password) {
+                showError("Vui lòng nhập đầy đủ Email và Mật khẩu!");
+                return;
+            }
+
+            try {
+                const res = await fetch(API_LOGIN, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ email, password }) 
+                });
+
+                const data = await res.json();
+
+                if (res.ok) {
+                    // Lưu chìa khóa vào bộ nhớ phiên
+                    sessionStorage.setItem("token", data.token);
+                    sessionStorage.setItem("role", data.role || "user");
+                    sessionStorage.setItem("email", email);
+
+                    alert("Đăng nhập thành công!");
+                    // Chuyển sang trang Dashboard
+                    window.location.href = "index.html"; 
+                } else {
+                    showError(data.error || "Sai tài khoản hoặc mật khẩu");
+                }
+            } catch (error) {
+                console.error(error);
+                showError("Không kết nối được Server (Kiểm tra xem node server.js chạy chưa?)");
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById("errorMsg");
+            el.innerText = msg;
+            el.style.display = "block";
+        }
+    </script>
+</body>
+</html>
